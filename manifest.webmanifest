@@ -1,0 +1,9 @@
+{
+  "name": "MUSYNC Local",
+  "short_name": "MUSYNC",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#101014",
+  "theme_color": "#111114",
+  "description": "Локальная музыкальная аналитика"
+}

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111114"><title>MUSYNC — Music Analytics</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#101014;--panel:#19191f;--panel2:#222229;--text:#f4f2f1;--muted:#9997a1;--accent:#ff815e;--line:#303039;--green:#73d6a0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:10px 14px;background:var(--accent);color:#171316;font-weight:750}button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.5}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}.sidebar{background:#151519;border-right:1px solid var(--line);padding:24px 15px;position:sticky;top:0;height:100vh}
+.brand{font-size:24px;font-weight:950;letter-spacing:2px;padding:0 12px 25px}.brand span{color:var(--accent)}.nav{display:grid;gap:6px}.nav button{background:transparent;color:var(--muted);text-align:left;font-weight:600}.nav button.active,.nav button:hover{background:#2a2221;color:var(--text)}.nav button.active{border-left:3px solid var(--accent)}
+.side-bottom{position:absolute;bottom:20px;left:15px;right:15px}.local{font-size:11px;color:var(--green);padding:10px 12px;background:#183025;border-radius:10px}
+main{min-width:0;padding:27px clamp(16px,3vw,42px) 55px;max-width:1450px;width:100%;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px}.topright{display:flex;align-items:center;gap:9px}.avatar{width:37px;height:37px;border-radius:50%;background:#3a2925;color:#ffad92;display:grid;place-items:center;font-weight:900}
+h1{font-size:clamp(27px,4vw,38px);line-height:1.15;margin:0 0 7px}h2{font-size:18px;margin:0 0 15px}h3{font-size:15px;margin:0 0 10px}.muted{color:var(--muted)}.sub{margin-bottom:23px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:17px;min-width:0}.metric-label{font-size:12px;color:var(--muted)}.metric{font-size:29px;font-weight:850;letter-spacing:-1px;margin-top:7px}.metric-foot{font-size:11px;color:var(--muted);margin-top:3px}
+.columns{display:grid;grid-template-columns:1.25fr .75fr;gap:13px;margin-top:14px}.section{margin-top:22px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.toolbar input,.search{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px;min-width:190px}.filelabel{display:inline-flex;align-items:center;background:var(--panel2);border:1px solid var(--line);padding:9px 13px;border-radius:11px;font-weight:700;cursor:pointer}.filelabel input{display:none}
+.trackrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.trackrow:last-child{border:0}.trackrow small{display:block;color:var(--muted);font-size:12px}.rank{color:var(--accent);font-weight:850;width:25px}.rowleft{display:flex;align-items:center;min-width:0;gap:10px}.cover{width:39px;height:39px;border-radius:9px;background:linear-gradient(135deg,#55352f,#24242b);display:grid;place-items:center;color:#ffb19a;flex:none}.rowtitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.pill{font-size:11px;color:#ffb59d;background:#382722;padding:4px 8px;border-radius:20px;white-space:nowrap}
+.chart{width:100%;height:220px;display:block}.chart text{fill:var(--muted);font-size:10px}.chart .gridline{stroke:#33333b;stroke-width:1}.chart .line{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.chart .area{fill:url(#fade)}.empty{color:var(--muted);padding:18px 0}.page{display:none}.page.active{display:block}.tablehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.genrebar{margin:13px 0}.genrebar .bar{height:8px;background:#2c2c34;border-radius:10px;overflow:hidden;margin-top:6px}.genrebar .bar i{display:block;height:100%;background:var(--accent)}
+.profilebox{display:flex;gap:16px;align-items:center}.bigavatar{width:65px;height:65px;border-radius:20px;background:#3a2925;color:#ffad92;display:grid;place-items:center;font-size:25px;font-weight:900}.field{display:grid;gap:6px;margin:13px 0}.field input{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--text);max-width:420px}.notice{padding:13px 15px;background:#28221f;border:1px solid #554036;color:#f3c7b5;border-radius:13px;margin-top:18px;font-size:12px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#292930;border:1px solid var(--line);padding:12px 16px;border-radius:12px;display:none;z-index:5;max-width:90%}
+.mobilebar{display:none}
+@media(max-width:900px){.app{grid-template-columns:190px minmax(0,1fr)}.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
+@media(max-width:650px){.app{display:block}.sidebar{display:none}main{padding:18px 14px 90px}.mobilebar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#17171c;border-top:1px solid var(--line);justify-content:space-around;padding:7px 3px calc(7px + env(safe-area-inset-bottom));z-index:4}.mobilebar button{background:transparent;color:var(--muted);padding:8px 5px;font-size:11px}.mobilebar button.active{color:var(--accent)}.top{margin-bottom:20px}.metric{font-size:24px}.card{padding:14px}}
+
+.insight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:14px}
+.heatmap{display:grid;grid-template-columns:42px repeat(24,minmax(7px,1fr));gap:4px;align-items:center;overflow-x:auto;padding:5px 0}
+.heatcell{height:17px;border-radius:4px;background:#292930;min-width:7px}.heatlabel{font-size:10px;color:var(--muted)}
+.weekbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:145px;margin-top:10px}
+.weekcol{display:flex;flex-direction:column;justify-content:end;align-items:center;gap:6px;height:100%}.weekbar{width:100%;max-width:34px;background:linear-gradient(180deg,#ffad8f,#ff7658);border-radius:7px 7px 3px 3px;min-height:3px}.weekcol small{font-size:10px;color:var(--muted)}
+.monthrow{display:grid;grid-template-columns:85px 1fr 55px;gap:9px;align-items:center;margin:12px 0}.monthtrack{height:9px;background:#2c2c34;border-radius:20px;overflow:hidden}.monthtrack i{display:block;height:100%;background:var(--accent);border-radius:20px}
+.recordgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.record{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:13px;min-width:0}.record b{display:block;font-size:19px;margin:5px 0;overflow-wrap:anywhere}.record small{color:var(--muted)}
+.insight-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:850px){.insight-grid{grid-template-columns:1fr}.recordgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.recordgrid{grid-template-columns:1fr 1fr}.heatmap{grid-template-columns:36px repeat(24,11px)}}
+
+</style></head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand">MUS<span>Y</span>NC</div>
+ <nav class="nav" id="sideNav">
+  <button class="active" data-page="overview">◫　Обзор</button><button data-page="tracks">♫　Треки</button><button data-page="artists">♬　Исполнители</button><button data-page="genres">◉　Жанры</button><button data-page="history">◷　История</button><button data-page="insights">✦　Инсайты</button><button data-page="profile">⚙　Профиль</button>
+ </nav>
+ <div class="side-bottom"><div class="local">● ДАННЫЕ ХРАНЯТСЯ ЛОКАЛЬНО</div></div>
+</aside>
+<main>
+ <header class="top"><div class="muted" id="breadcrumb">ТВОЯ МУЗЫКАЛЬНАЯ ВСЕЛЕННАЯ</div><div class="topright"><span class="muted" id="profileName">Мой профиль</span><div class="avatar" id="avatar">M</div></div></header>
+ <section class="page active" id="page-overview">
+  <div class="sub"><h1>Твоя музыка в цифрах.</h1><div class="muted">Статистика, которая рассказывает твою музыкальную историю.</div></div>
+  <div class="grid">
+   <div class="card"><div class="metric-label">Прослушивания</div><div class="metric" id="mPlays">0</div><div class="metric-foot">всего событий</div></div>
+   <div class="card"><div class="metric-label">Время музыки</div><div class="metric" id="mTime">0 ч</div><div class="metric-foot">по импортированной истории</div></div>
+   <div class="card"><div class="metric-label">Уникальные треки</div><div class="metric" id="mTracks">0</div><div class="metric-foot">в твоей библиотеке</div></div>
+   <div class="card"><div class="metric-label">Исполнители</div><div class="metric" id="mArtists">0</div><div class="metric-foot">в импортированных треках</div></div>
+  </div>
+  <div class="columns">
+   <div class="card"><h2>Активность за последние 7 дней</h2><div id="activityChart"></div></div>
+   <div class="card"><h2>Топ треков</h2><div id="overviewTop" class="list"></div></div>
+  </div>
+  <div class="section card"><div class="tablehead"><h2>Недавние прослушивания</h2><button class="secondary" data-go="history">Вся история</button></div><div id="overviewRecent"></div></div>
+ </section>
+ <section class="page" id="page-tracks"><div class="sub"><h1>Треки</h1><div class="muted">Композиции и частота их прослушивания.</div></div><div class="toolbar"><input class="search" id="trackSearch" placeholder="Поиск по трекам..."></div><div class="card" id="tracksList"></div></section>
+ <section class="page" id="page-artists"><div class="sub"><h1>Исполнители</h1><div class="muted">Кто звучит в твоих наушниках чаще всего.</div></div><div class="card" id="artistsList"></div></section>
+ <section class="page" id="page-genres"><div class="sub"><h1>Жанры</h1><div class="muted">Музыкальные направления в твоей библиотеке.</div></div><div class="card" id="genresList"></div></section>
+ <section class="page" id="page-history"><div class="sub"><h1>История</h1><div class="muted">Хронология импортированных прослушиваний.</div></div><div class="toolbar"><input class="search" id="historySearch" placeholder="Поиск по названию или артисту..."></div><div class="card" id="historyList"></div></section>
+ <section class="page" id="page-insights">
+  <div class="sub"><h1>Музыкальные инсайты</h1><div class="muted">Твои привычки, рекорды и музыкальный портрет — на основе импортированной истории.</div></div>
+  <div class="recordgrid" id="recordGrid"></div>
+  <div class="insight-grid">
+   <div class="card"><h2>Когда ты слушаешь музыку</h2><div class="muted">Активность по часам суток и дням недели. Чем ярче ячейка, тем больше событий.</div><div id="heatmap" class="heatmap"></div></div>
+   <div class="card"><h2>Твои музыкальные дни</h2><div class="muted">Распределение прослушиваний по дням недели.</div><div id="weekChart" class="weekbars"></div><div class="muted" id="weekNote"></div></div>
+   <div class="card"><h2>Сравнение месяцев</h2><div class="muted">Два последних календарных месяца, присутствующих в истории.</div><div id="monthCompare"></div></div>
+   <div class="card"><h2>Музыкальный портрет</h2><div class="muted">Жанры и исполнители, которые чаще встречаются в твоей истории.</div><div id="tastePortrait"></div></div>
+  </div>
+  <div class="section card"><h2>Мой музыкальный год</h2><div class="muted" id="yearSubtitle">Сводка по самому позднему году в импортированной истории.</div><div id="yearReport" class="recordgrid" style="margin-top:14px"></div>
+   <div class="insight-actions"><button id="saveReportBtn">Сохранить отчёт как изображение</button><button class="secondary" id="saveYearBtn">Сохранить итоги года как изображение</button></div>
+   <div class="muted" style="margin-top:10px;font-size:12px">Изображение формируется на устройстве. Пустые или отсутствующие в архиве поля не подменяются догадками.</div>
+  </div>
+ </section>
+ <section class="page" id="page-profile"><div class="sub"><h1>Профиль и данные</h1><div class="muted">Управляй локальным профилем и резервными копиями.</div></div>
+  <div class="card"><div class="profilebox"><div class="bigavatar" id="bigAvatar">M</div><div><h2 id="profileHeading">Мой профиль</h2><div class="muted">Локальный профиль MUSYNC</div></div></div>
+   <div class="field"><label for="nameInput">Отображаемое имя</label><input id="nameInput" maxlength="60" placeholder="Как тебя показывать в MUSYNC"></div><button id="saveName">Сохранить профиль</button>
+  </div>
+  <div class="section card"><h2>Импорт из Яндекс Музыки</h2>
+   <p class="muted">Закажи архив своих данных в Яндекс ID, распакуй ZIP на устройстве и выбери файл истории в формате JSON, CSV или XML. Файл будет обработан прямо в этом браузере — он никуда не отправляется.</p>
+   <div class="toolbar"><label class="filelabel">Выбрать файл Яндекса<input id="yandexFile" type="file" accept=".json,.csv,.xml,application/json,text/csv,text/xml,application/xml"></label></div>
+   <div class="muted" id="yandexStatus">Поддержка структуры архива проверяется на выбранном файле. Если формат окажется необычным, добавим его по образцу.</div>
+  </div>
+  <div class="section card"><h2>Резервная копия MUSYNC</h2><p class="muted">Импортируй файл MUSYNC JSON или сохрани все данные в резервную копию.</p><div class="toolbar"><label class="filelabel">Импорт MUSYNC JSON<input id="importFile" type="file" accept=".json,application/json"></label><button class="secondary" id="exportBtn">Экспорт резервной копии</button><button class="secondary" id="sampleBtn">Добавить демоданные</button></div><div class="muted" id="dbInfo">Загрузка базы...</div></div>
+  <div class="section card"><h2>Опасная зона</h2><p class="muted">Удаляет профиль, треки и историю из этого браузера.</p><button class="secondary" id="clearBtn">Удалить все локальные данные</button></div>
+ </section>
+ <div class="notice">MUSYNC Local не подключается автоматически к Яндекс Музыке. Здесь нет поля для пароля: используй только собственные экспорты и разрешённые источники данных. История хранится в браузере этого устройства; регулярно сохраняй резервную копию.</div>
+</main></div>
+<nav class="mobilebar" id="mobileNav"><button class="active" data-page="overview">Обзор</button><button data-page="tracks">Треки</button><button data-page="artists">Артисты</button><button data-page="genres">Жанры</button><button data-page="history">История</button><button data-page="insights">Инсайты</button><button data-page="profile">Профиль</button></nav>
+<div id="toast"></div>
+<script>
+const DB='MUSYNC_DB',VER=1;let db,current='overview',cache={tracks:[],history:[],profiles:[]};
+const $=id=>document.getElementById(id);
+function toast(s){let t=$('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
+function openDB(){return new Promise((ok,no)=>{let r=indexedDB.open(DB,VER);r.onupgradeneeded=()=>{let d=r.result;
+ if(!d.objectStoreNames.contains('profiles'))d.createObjectStore('profiles',{keyPath:'id'});
+ if(!d.objectStoreNames.contains('tracks')){let s=d.createObjectStore('tracks',{keyPath:'id'});s.createIndex('title','title')}
+ if(!d.objectStoreNames.contains('artists'))d.createObjectStore('artists',{keyPath:'id'});
+ if(!d.objectStoreNames.contains('listening_history')){let s=d.createObjectStore('listening_history',{keyPath:'id'});s.createIndex('playedAt','playedAt');s.createIndex('trackId','trackId')}
+ if(!d.objectStoreNames.contains('statistics_cache'))d.createObjectStore('statistics_cache',{keyPath:'id'});
+ if(!d.objectStoreNames.contains('app_settings'))d.createObjectStore('app_settings',{keyPath:'id'});
+ };r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function getAll(n){return new Promise((ok,no)=>{let r=db.transaction(n).objectStore(n).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function putMany(n,a){if(!a.length)return Promise.resolve();return new Promise((ok,no)=>{let tx=db.transaction(n,'readwrite');a.forEach(x=>tx.objectStore(n).put(x));tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}
+function clear(n){return new Promise((ok,no)=>{let tx=db.transaction(n,'readwrite');tx.objectStore(n).clear();tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function norm(d){if(!d||d.format!=='musync'||d.version!==1||!Array.isArray(d.tracks)||!Array.isArray(d.history))throw Error('Нужен MUSYNC JSON версии 1 с массивами tracks и history.');
+ let tracks=d.tracks.map((t,i)=>{if(!t||typeof t.id!=='string'||!t.id.trim()||typeof t.title!=='string'||!t.title.trim())throw Error('Некорректный трек №'+(i+1));return{id:t.id.trim(),title:t.title.trim(),artists:Array.isArray(t.artists)?t.artists.filter(x=>typeof x==='string'):[],album:String(t.album||''),durationMs:Number.isFinite(t.durationMs)&&t.durationMs>=0?t.durationMs:0,genre:String(t.genre||''),cover:String(t.cover||'')}});
+ let ids=new Set(tracks.map(t=>t.id));let history=d.history.map((h,i)=>{if(!h||typeof h.id!=='string'||!h.id.trim()||!ids.has(h.trackId)||typeof h.playedAt!=='string'||isNaN(Date.parse(h.playedAt))||!Number.isFinite(h.durationMs)||h.durationMs<0)throw Error('Некорректное событие истории №'+(i+1));return{id:h.id.trim(),trackId:h.trackId,playedAt:new Date(h.playedAt).toISOString(),durationMs:Math.round(h.durationMs),source:'import',completed:!!h.completed}});
+ return{tracks,history,profile:{id:'main',displayName:String(d.profile?.displayName||'Мой профиль').slice(0,60)}}
+}
+async function refresh(){[cache.tracks,cache.history,cache.profiles]=await Promise.all(['tracks','listening_history','profiles'].map(getAll));render()}
+async function doImport(d){let n=norm(d),oldT=cache.tracks,oldH=cache.history;let tm=new Map(oldT.map(x=>[x.id,x])),hm=new Map(oldH.map(x=>[x.id,x]));let newT=n.tracks.filter(x=>!tm.has(x.id)).length,newH=n.history.filter(x=>!hm.has(x.id)).length;n.tracks.forEach(x=>tm.set(x.id,x));n.history.forEach(x=>hm.set(x.id,x));await putMany('tracks',[...tm.values()]);await putMany('listening_history',[...hm.values()]);await putMany('profiles',[n.profile]);await refresh();return{newT,newH}}
+function duration(ms){let m=Math.round(ms/60000);return m<60?m+' мин':Math.floor(m/60)+' ч '+m%60+' мин'}
+function date(s){return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(s))}
+function stats(){let tm=new Map(cache.tracks.map(t=>[t.id,t])),counts=new Map();cache.history.forEach(h=>counts.set(h.trackId,(counts.get(h.trackId)||0)+1));let artists=new Map(),genres=new Map();cache.tracks.forEach(t=>{(t.artists||[]).forEach(a=>artists.set(a,(artists.get(a)||0)+(counts.get(t.id)||0)));if(t.genre)genres.set(t.genre,(genres.get(t.genre)||0)+(counts.get(t.id)||0))});return{tm,counts,artists,genres,total:cache.history.reduce((s,h)=>s+h.durationMs,0)}}
+function trackRows(ids,s,rank=true){if(!ids.length)return'<div class="empty">Пока нет данных.</div>';return ids.map(([id,n],i)=>{let t=s.tm.get(id)||{};return `<div class="trackrow"><div class="rowleft">${rank?`<span class="rank">${i+1}</span>`:''}<div class="cover">♫</div><div style="min-width:0"><div class="rowtitle">${esc(t.title||'Неизвестный трек')}</div><small>${esc((t.artists||[]).join(', '))}</small></div></div><span class="pill">${n} просл.</span></div>`}).join('')}
+function chartHTML(){let days=[];for(let i=6;i>=0;i--){let d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d)}let vals=days.map(d=>cache.history.filter(h=>{let x=new Date(h.playedAt);return x.toDateString()===d.toDateString()}).length),max=Math.max(1,...vals),w=600,h=210,p=28,pts=vals.map((v,i)=>[p+i*(w-2*p)/6,h-p-(v/max)*(h-2*p)]),path=pts.map((a,i)=>(i?'L':'M')+a.join(',')).join(' '),area=path+` L${pts[6][0]},${h-p} L${pts[0][0]},${h-p} Z`;return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="График прослушиваний за семь дней"><defs><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff815e" stop-opacity=".35"/><stop offset="1" stop-color="#ff815e" stop-opacity="0"/></linearGradient></defs>${[0,1,2,3].map(i=>`<line class="gridline" x1="${p}" x2="${w-p}" y1="${p+i*(h-2*p)/3}" y2="${p+i*(h-2*p)/3}"/>`).join('')}<path class="area" d="${area}"/><path class="line" d="${path}"/>${pts.map((a,i)=>`<circle cx="${a[0]}" cy="${a[1]}" r="4" fill="#ff815e"/><text x="${a[0]}" y="${h-5}" text-anchor="middle">${days[i].toLocaleDateString('ru-RU',{weekday:'short'})}</text>`).join('')}</svg>`}
+
+function localDayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function insightsData(){
+ const events=cache.history.filter(x=>x.playedAt&&Number.isFinite(Date.parse(x.playedAt))).map(x=>({...x,_date:new Date(x.playedAt)})).sort((a,b)=>a._date-b._date);
+ const byHour=Array(24).fill(0),byWeek=Array(7).fill(0),byWeekHour=Array.from({length:7},()=>Array(24).fill(0)),byDay=new Map(),byMonth=new Map(),yearCounts=new Map();
+ events.forEach(e=>{const d=e._date;byHour[d.getHours()]++;byWeek[(d.getDay()+6)%7]++;byWeekHour[(d.getDay()+6)%7][d.getHours()]++;const dk=localDayKey(d);byDay.set(dk,(byDay.get(dk)||0)+1);const mk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');byMonth.set(mk,(byMonth.get(mk)||0)+1);yearCounts.set(d.getFullYear(),(yearCounts.get(d.getFullYear())||0)+1)});
+ let streak=0,bestStreak=0,prev=null;
+ for(const key of byDay.keys()){
+  const d=new Date(key+'T12:00:00');if(prev){const diff=Math.round((d-prev)/86400000);streak=diff===1?streak+1:1}else streak=1;
+  bestStreak=Math.max(bestStreak,streak);prev=d;
+ }
+ // Current streak is counted backwards from the most recent listening day.
+ const dayKeys=[...byDay.keys()].sort();let currentStreak=0;
+ if(dayKeys.length){let d=new Date(dayKeys[dayKeys.length-1]+'T12:00:00');currentStreak=1;for(let i=dayKeys.length-2;i>=0;i--){const prevD=new Date(dayKeys[i]+'T12:00:00');if(Math.round((d-prevD)/86400000)===1){currentStreak++;d=prevD}else break;}}
+ const s=stats(),topTrack=[...s.counts].sort((a,b)=>b[1]-a[1])[0],topArtist=[...s.artists].sort((a,b)=>b[1]-a[1])[0];
+ let busiest=[...byDay].sort((a,b)=>b[1]-a[1])[0],bestHour=byHour.indexOf(Math.max(0,...byHour));
+ const months=[...byMonth].sort((a,b)=>a[0].localeCompare(b[0])),latest=months.at(-1),previous=months.at(-2);
+ const years=[...yearCounts].sort((a,b)=>a[0]-b[0]),year=years.at(-1)?.[0];
+ const yearEvents=year?events.filter(e=>e._date.getFullYear()===year):[];
+ const yearTracks=new Map();yearEvents.forEach(e=>yearTracks.set(e.trackId,(yearTracks.get(e.trackId)||0)+1));
+ const yearArtists=new Map();yearEvents.forEach(e=>{(s.tm.get(e.trackId)?.artists||[]).forEach(a=>yearArtists.set(a,(yearArtists.get(a)||0)+1))});
+ return {events,byHour,byWeek,byWeekHour,byDay,byMonth,streak,bestStreak,currentStreak,topTrack,topArtist,busiest,bestHour,latest,previous,year,yearEvents,yearTracks,yearArtists,yearTotalMs:yearEvents.reduce((a,e)=>a+(Number(e.durationMs)||0),0),s};
+}
+function insightCard(label,value,note=''){return `<div class="record"><small>${esc(label)}</small><b>${esc(value)}</b><small>${esc(note)}</small></div>`}
+function renderInsights(){
+ const d=insightsData();
+ const title=d.topTrack?d.s.tm.get(d.topTrack[0])?.title||'—':'—';
+ const artist=d.topArtist?.[0]||'—';
+ const busy=d.busiest?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric'}).format(new Date(d.busiest[0]+'T12:00:00')):'—';
+ $('recordGrid').innerHTML=[
+  insightCard('Трек №1',title,d.topTrack?d.topTrack[1]+' прослушиваний':'Нет истории'),
+  insightCard('Главный исполнитель',artist,d.topArtist?d.topArtist[1]+' прослушиваний треков':'Нет истории'),
+  insightCard('Самый активный день',busy,d.busiest?d.busiest[1]+' событий':'Нет истории'),
+  insightCard('Любимый час',d.events.length?String(d.bestHour).padStart(2,'0')+':00':'—',d.events.length?d.byHour[d.bestHour]+' событий':'Нет истории'),
+  insightCard('Текущая серия',d.currentStreak+' дн.',d.events.length?'Подряд с прослушиваниями':'Нет истории'),
+  insightCard('Лучшая серия',d.bestStreak+' дн.','Самая длинная серия в истории')
+ ].join('');
+ const maxH=Math.max(1,...d.byHour);
+ $('heatmap').innerHTML='<div></div>'+Array.from({length:24},(_,i)=>`<div class="heatlabel" style="text-align:center">${i%3===0?i:''}</div>`).join('')+
+ ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((day,wi)=>'<div class="heatlabel">'+day+'</div>'+Array.from({length:24},(_,hr)=>{
+  // Hour-by-weekday counts are calculated separately for the heatmap.
+  const n=d.byWeekHour[wi][hr];
+  const alpha=n?(.16+.84*n/Math.max(1,...d.byWeekHour.flat())):.055;
+  return `<div class="heatcell" title="${day}, ${hr}:00 — ${n}" style="background:rgba(255,129,94,${alpha})"></div>`;
+ }).join('')).join('');
+ const maxW=Math.max(1,...d.byWeek),days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+ $('weekChart').innerHTML=d.byWeek.map((n,i)=>`<div class="weekcol"><span class="muted" style="font-size:10px">${n}</span><div class="weekbar" style="height:${Math.max(3,n/maxW*100)}%"></div><small>${days[i]}</small></div>`).join('');
+ const peak=days[d.byWeek.indexOf(Math.max(...d.byWeek))];
+ $('weekNote').textContent=d.events.length?'Самый активный день недели: '+peak+'.':'Пока недостаточно данных.';
+ const monthNames=m=>{const [y,mo]=m.split('-').map(Number);return new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric'}).format(new Date(y,mo-1,1))};
+ if(d.latest){
+  const maxM=Math.max(d.latest[1],d.previous?.[1]||0,1);
+  $('monthCompare').innerHTML=[d.previous,d.latest].filter(Boolean).map(([m,n])=>`<div class="monthrow"><span class="muted">${esc(monthNames(m))}</span><div class="monthtrack"><i style="width:${n/maxM*100}%"></i></div><b>${n}</b></div>`).join('')+(d.previous?`<div class="muted">${d.latest[1]>d.previous[1]?'На '+(d.latest[1]-d.previous[1])+' прослушиваний больше':d.latest[1]<d.previous[1]?'На '+(d.previous[1]-d.latest[1])+' прослушиваний меньше':'Количество прослушиваний одинаковое'} в последнем месяце.</div>`:'<div class="muted">Для сравнения нужен ещё один месяц истории.</div>');
+ }else $('monthCompare').innerHTML='<div class="empty">Нет истории для сравнения.</div>';
+ const genres=[...d.s.genres].sort((a,b)=>b[1]-a[1]).slice(0,4),artists=[...d.s.artists].sort((a,b)=>b[1]-a[1]).slice(0,4);
+ $('tastePortrait').innerHTML=(genres.length?'<b>Жанры</b>'+genres.map(([n,v])=>`<div class="monthrow"><span>${esc(n)}</span><div class="monthtrack"><i style="width:${v/Math.max(1,genres[0][1])*100}%"></i></div><small>${v}</small></div>`).join(''):'<div class="muted">В данных нет жанров.</div>')+
+ (artists.length?'<div style="margin-top:15px"><b>Исполнители</b></div>'+artists.map(([n,v])=>`<div class="trackrow"><b>${esc(n)}</b><span class="pill">${v}</span></div>`).join(''):'');
+ $('yearSubtitle').textContent=d.year?'Сводка за '+d.year+' год по импортированной истории.':'В истории пока нет дат для годового отчёта.';
+ const yTop=[...d.yearTracks].sort((a,b)=>b[1]-a[1])[0],yArtist=[...d.yearArtists].sort((a,b)=>b[1]-a[1])[0];
+ $('yearReport').innerHTML=d.year?[
+  insightCard('Прослушивания',d.yearEvents.length.toLocaleString('ru-RU'),'События за '+d.year),
+  insightCard('Время',duration(d.yearTotalMs),'Только если длительность есть в архиве'),
+  insightCard('Уникальные треки',d.yearTracks.size,'Треки с хотя бы одним событием'),
+  insightCard('Топ трек',yTop?(d.s.tm.get(yTop[0])?.title||'—'):'—',yTop?yTop[1]+' прослушиваний':'Нет данных'),
+  insightCard('Топ исполнитель',yArtist?.[0]||'—',yArtist?yArtist[1]+' событий':'Нет данных'),
+  insightCard('Активных дней',new Set(d.yearEvents.map(e=>localDayKey(e._date))).size,'Дни с хотя бы одним событием')
+ ].join(''):'<div class="empty">Загрузи историю прослушиваний, чтобы собрать итоги года.</div>';
+}
+function reportImage(yearOnly=false){
+ const d=insightsData(),W=1200,H=yearOnly?900:1200,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+ const c=canvas.getContext('2d');c.fillStyle='#101014';c.fillRect(0,0,W,H);
+ const text=(s,x,y,size=28,color='#f4f2f1',weight='600')=>{c.fillStyle=color;c.font=`${weight} ${size}px system-ui, sans-serif`;c.fillText(String(s),x,y)};
+ const line=(y)=>{c.strokeStyle='#303039';c.beginPath();c.moveTo(70,y);c.lineTo(W-70,y);c.stroke()};
+ text('MUSYNC',70,90,30,'#ff815e','900');text(yearOnly?`МОЙ МУЗЫКАЛЬНЫЙ ГОД ${d.year||''}`:'МОЯ МУЗЫКАЛЬНАЯ СТАТИСТИКА',70,155,42,'#ffffff','800');
+ text('Локальный отчёт по импортированной истории',70,198,20,'#9997a1');line(235);
+ const statsList=yearOnly?[
+  ['Прослушивания',d.yearEvents.length],['Время',duration(d.yearTotalMs)],['Уникальные треки',d.yearTracks.size],['Активных дней',new Set(d.yearEvents.map(e=>localDayKey(e._date))).size],['Топ трек',(()=>{let x=[...d.yearTracks].sort((a,b)=>b[1]-a[1])[0];return x?(d.s.tm.get(x[0])?.title||'—'):'—'})()],['Топ исполнитель',[...d.yearArtists].sort((a,b)=>b[1]-a[1])[0]?.[0]||'—']
+ ]:[
+  ['Всего прослушиваний',d.events.length],['Время прослушивания',duration(d.s.total)],['Уникальных треков',d.s.tm.size],['Текущая серия',d.currentStreak+' дн.'],['Самый активный час',String(d.bestHour).padStart(2,'0')+':00'],['Топ исполнитель',d.topArtist?.[0]||'—']
+ ];
+ let y=310;statsList.forEach(([k,v],i)=>{let x=70+(i%2)*550,yy=y+Math.floor(i/2)*145;text(k,x,yy,20,'#9997a1');text(String(v),x,yy+48,32,'#ffffff','800')});
+ if(!yearOnly){
+  line(770);text('АКТИВНОСТЬ ПО ЧАСАМ',70,830,22,'#ffad8f','800');const max=Math.max(1,...d.byHour);
+  d.byHour.forEach((v,i)=>{const x=75+i*43,bh=v/max*115;c.fillStyle='#ff815e';c.fillRect(x,1010-bh,25,bh);if(i%3===0)text(i,x,1040,14,'#9997a1')});
+ }
+ text('Создано в MUSYNC · данные остаются на устройстве',70,H-45,16,'#777680');
+ const a=document.createElement('a');a.download=`musync-${yearOnly?'year-'+(d.year||'report'):'report'}.png`;a.href=canvas.toDataURL('image/png');a.click();toast('Отчёт сохранён как PNG.');
+}
+function render(){let s=stats(),artistCount=new Set(cache.tracks.flatMap(t=>t.artists||[])).size;$('mPlays').textContent=cache.history.length.toLocaleString('ru-RU');$('mTime').textContent=(s.total/3600000).toFixed(1).replace('.',',')+' ч';$('mTracks').textContent=cache.tracks.length;$('mArtists').textContent=artistCount;$('activityChart').innerHTML=chartHTML();let top=[...s.counts].sort((a,b)=>b[1]-a[1]).slice(0,5);$('overviewTop').innerHTML=trackRows(top,s);let recent=[...cache.history].sort((a,b)=>Date.parse(b.playedAt)-Date.parse(a.playedAt)).slice(0,5);$('overviewRecent').innerHTML=recent.length?recent.map(h=>{let t=s.tm.get(h.trackId)||{};return `<div class="trackrow"><div><b>${esc(t.title||'Неизвестный трек')}</b><small>${esc((t.artists||[]).join(', '))} · ${date(h.playedAt)}</small></div><span class="muted">${duration(h.durationMs)}</span></div>`}).join(''):'<div class="empty">История пока пуста. Добавь данные через профиль.</div>';
+ let q=($('trackSearch')?.value||'').toLowerCase();let all=[...s.counts].sort((a,b)=>b[1]-a[1]).filter(([id])=>{let t=s.tm.get(id)||{};return (t.title+' '+(t.artists||[]).join(' ')).toLowerCase().includes(q)});$('tracksList').innerHTML=trackRows(all,s);
+ let ar=[...s.artists].sort((a,b)=>b[1]-a[1]);$('artistsList').innerHTML=ar.length?ar.map(([a,n],i)=>`<div class="trackrow"><div class="rowleft"><span class="rank">${i+1}</span><div class="cover">♬</div><b>${esc(a)}</b></div><span class="pill">${n} просл.</span></div>`).join(''):'<div class="empty">Жанры и исполнители появятся после импорта.</div>';
+ let gr=[...s.genres].sort((a,b)=>b[1]-a[1]),gmax=Math.max(1,...gr.map(x=>x[1]));$('genresList').innerHTML=gr.length?gr.map(([g,n])=>`<div class="genrebar"><div style="display:flex;justify-content:space-between"><b>${esc(g)}</b><span class="muted">${n}</span></div><div class="bar"><i style="width:${n/gmax*100}%"></i></div></div>`).join(''):'<div class="empty">В импортированных треках пока нет информации о жанрах.</div>';
+ let hq=($('historySearch')?.value||'').toLowerCase(),hist=[...cache.history].sort((a,b)=>Date.parse(b.playedAt)-Date.parse(a.playedAt)).filter(h=>{let t=s.tm.get(h.trackId)||{};return (t.title+' '+(t.artists||[]).join(' ')).toLowerCase().includes(hq)});$('historyList').innerHTML=hist.length?hist.slice(0,300).map(h=>{let t=s.tm.get(h.trackId)||{};return `<div class="trackrow"><div><b>${esc(t.title||'Неизвестный трек')}</b><small>${esc((t.artists||[]).join(', '))} · ${date(h.playedAt)}</small></div><span class="muted">${duration(h.durationMs)}</span></div>`}).join(''):'<div class="empty">Совпадений нет.</div>';
+ let name=cache.profiles[0]?.displayName||'Мой профиль';$('profileName').textContent=name;$('profileHeading').textContent=name;$('nameInput').value=name;$('avatar').textContent=name.slice(0,1).toUpperCase();$('bigAvatar').textContent=name.slice(0,1).toUpperCase();$('dbInfo').textContent=`${cache.tracks.length} треков · ${cache.history.length} событий истории · IndexedDB`;renderInsights();
+}
+function navigate(page){current=page;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('breadcrumb').textContent=({overview:'ТВОЯ МУЗЫКАЛЬНАЯ ВСЕЛЕННАЯ',tracks:'ТВОЯ КОЛЛЕКЦИЯ',artists:'ТВОИ ИСПОЛНИТЕЛИ',genres:'ТВОИ ЖАНРЫ',history:'ТВОЯ ИСТОРИЯ',insights:'ТВОИ МУЗЫКАЛЬНЫЕ ИНСАЙТЫ',profile:'НАСТРОЙКИ И ДАННЫЕ'})[page];}
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>navigate(b.dataset.go));
+$('trackSearch').oninput=render;$('historySearch').oninput=render;
+$('saveName').onclick=async()=>{let n=$('nameInput').value.trim().slice(0,60)||'Мой профиль';await putMany('profiles',[{id:'main',displayName:n}]);await refresh();toast('Профиль сохранён на устройстве.')};
+$('saveReportBtn').onclick=()=>reportImage(false);
+$('saveYearBtn').onclick=()=>reportImage(true);
+
+// Универсальный локальный импорт истории из выгрузки Яндекс Музыки.
+// Экспортные схемы могут отличаться; поддерживаются распространённые названия полей.
+function pick(obj, keys){
+ for(const k of keys){ if(obj && obj[k]!==undefined && obj[k]!==null && obj[k]!=='' ) return obj[k]; }
+ return undefined;
+}
+function asText(v){
+ if(v==null) return '';
+ if(Array.isArray(v)) return v.map(asText).filter(Boolean).join(', ');
+ if(typeof v==='object') return String(pick(v,['name','title','value','artist'])||'');
+ return String(v);
+}
+function parseDateValue(v){
+ if(v===undefined||v===null||v==='') return '';
+ if(typeof v==='number' || /^\d{10,13}$/.test(String(v))){
+  let n=Number(v); if(String(Math.trunc(n)).length===10)n*=1000;
+  const d=new Date(n); return isNaN(d)?'':d.toISOString();
+ }
+ const d=new Date(String(v)); return isNaN(d)?'':d.toISOString();
+}
+function parseCsv(text){
+ const rows=[]; let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(quoted){ if(c==='"'&&text[i+1]==='"'){cell+='"';i++;} else if(c==='"')quoted=false; else cell+=c; }
+  else if(c==='"')quoted=true;
+  else if(c===','){row.push(cell);cell='';}
+  else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell='';}
+  else if(c!=='\r')cell+=c;
+ }
+ if(cell.length||row.length){row.push(cell);rows.push(row);}
+ if(rows.length<2) return [];
+ const headers=rows.shift().map(x=>x.trim().toLowerCase());
+ return rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]||''])));
+}
+function parseXml(text){
+ const doc=new DOMParser().parseFromString(text,'application/xml');
+ if(doc.querySelector('parsererror')) throw Error('Не удалось прочитать XML-файл.');
+ const result=[];
+ const nodes=[...doc.querySelectorAll('track, song, item, event, play, listening, record, row')];
+ for(const node of nodes){
+  const o={}; [...node.children].forEach(ch=>o[ch.tagName.toLowerCase()]=ch.textContent.trim());
+  if(Object.keys(o).length) result.push(o);
+ }
+ return result;
+}
+function flattenRecords(root){
+ const out=[];
+ function walk(value,parentDate=''){
+  if(Array.isArray(value)){ value.forEach(v=>walk(v,parentDate)); return; }
+  if(!value||typeof value!=='object') return;
+  const ownDate=pick(value,['playedAt','played_at','played_at_ts','timestamp','datetime','date','time','startedAt','played','listenedAt','listen_date','ts']);
+  const date=parseDateValue(ownDate)||parentDate;
+  const nested=pick(value,['track','song','trackInfo','track_info','item']);
+  if(nested&&typeof nested==='object'&&!Array.isArray(nested)){
+   const merged={...nested,...value}; delete merged.track; delete merged.song;
+   const md=parseDateValue(ownDate)||parentDate;
+   const rec=recordFromObject(merged,md); if(rec)out.push(rec);
+  } else {
+   const rec=recordFromObject(value,date); if(rec)out.push(rec);
+  }
+  for(const [k,v] of Object.entries(value)){
+   if(v&&typeof v==='object'&&!['artists','artist','album','cover','artwork'].includes(k)) walk(v,date);
+  }
+ }
+ walk(root);
+ const seen=new Set();
+ return out.filter(r=>{const k=r.title+'|'+r.artists.join(',')+'|'+r.playedAt;if(seen.has(k))return false;seen.add(k);return true;});
+}
+function recordFromObject(o,inheritedDate=''){
+ const title=asText(pick(o,['title','trackTitle','track_title','trackName','track_name','songTitle','song_name','name']));
+ const date=parseDateValue(pick(o,['playedAt','played_at','timestamp','datetime','date','time','startedAt','played','listenedAt','listen_date','ts']))||inheritedDate;
+ if(!title||!date) return null;
+ let artists=pick(o,['artists','artist','artistName','artist_name','author','performer']);
+ if(artists===undefined) artists=[];
+ if(!Array.isArray(artists)) artists=[artists];
+ artists=artists.map(asText).filter(Boolean);
+ const durationRaw=pick(o,['durationMs','duration_ms','trackDurationMs','duration','durationSec','duration_sec','length']);
+ let durationMs=Number(durationRaw)||0;
+ if(durationMs>0 && durationMs<100000) durationMs*=1000;
+ const genre=asText(pick(o,['genre','genres','genreName','genre_name']));
+ const album=asText(pick(o,['album','albumTitle','album_title']));
+ const externalId=asText(pick(o,['trackId','track_id','id','uuid']));
+ return {title,artists,playedAt:date,durationMs:Math.max(0,Math.round(durationMs)),genre,album,externalId};
+}
+async function importYandexFile(file){
+ const ext=(file.name.split('.').pop()||'').toLowerCase();
+ const text=await file.text();
+ let raw;
+ if(ext==='csv') raw=parseCsv(text);
+ else if(ext==='xml') raw=parseXml(text);
+ else if(ext==='json'){try{raw=JSON.parse(text)}catch(e){throw Error('Файл JSON повреждён или имеет неподдерживаемый формат.');}}
+ else throw Error('Выбери JSON, CSV или XML. ZIP сначала нужно распаковать.');
+ const records=flattenRecords(raw);
+ if(!records.length) throw Error('В этом файле не нашлись записи с названием трека и датой прослушивания. Возможно, выбран не тот файл из архива. Попробуй другой JSON/CSV/XML из папки Яндекс Музыки.');
+ const trackMap=new Map(), history=[];
+ records.forEach((r,i)=>{
+  const id='ym_'+encodeURIComponent((r.externalId||r.title+'|'+r.artists.join(','))).slice(0,180);
+  if(!trackMap.has(id)) trackMap.set(id,{id,title:r.title,artists:r.artists,album:r.album,durationMs:r.durationMs,genre:r.genre,cover:''});
+  history.push({id:'ym_event_'+encodeURIComponent(r.playedAt+'|'+id+'|'+i).slice(0,220),trackId:id,playedAt:r.playedAt,durationMs:r.durationMs||trackMap.get(id).durationMs||0,source:'yandex-export',completed:false});
+ });
+ const tracks=[...trackMap.values()];
+ if(!confirm(`Найдены данные Яндекс Музыки. Уникальных треков: ${tracks.length}; событий прослушивания: ${history.length}. Импортировать на это устройство?`)) return;
+ const oldT=cache.tracks,oldH=cache.history,tm=new Map(oldT.map(x=>[x.id,x])),hm=new Map(oldH.map(x=>[x.id,x]));
+ let newT=0,newH=0;
+ tracks.forEach(t=>{if(!tm.has(t.id))newT++;tm.set(t.id,{...(tm.get(t.id)||{}),...t});});
+ history.forEach(h=>{if(!hm.has(h.id))newH++;hm.set(h.id,h);});
+ await putMany('tracks',[...tm.values()]);
+ await putMany('listening_history',[...hm.values()]);
+ await refresh();
+ $('yandexStatus').textContent=`Импорт готов: добавлено ${newT} новых треков и ${newH} событий.`;
+ toast(`Яндекс Музыка: добавлено ${newT} треков и ${newH} прослушиваний.`);
+}
+$('yandexFile').onchange=async e=>{
+ const f=e.target.files[0]; if(!f)return;
+ $('yandexStatus').textContent='Читаю файл локально…';
+ try{await importYandexFile(f);}
+ catch(err){$('yandexStatus').textContent='Не удалось импортировать этот файл.';alert('Импорт Яндекс Музыки: '+err.message);}
+ finally{e.target.value='';}
+};
+
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text()),n=norm(d);if(!confirm(`Проверка пройдена. Треков: ${n.tracks.length}; событий: ${n.history.length}. Продолжить импорт?`))return;let r=await doImport(d);toast(`Импорт завершён. Новых треков: ${r.newT}, новых событий: ${r.newH}.`)}catch(err){alert('Ошибка импорта: '+err.message)}finally{e.target.value=''}};
+$('exportBtn').onclick=async()=>{let payload={format:'musync',version:1,exportedAt:new Date().toISOString(),profile:{displayName:cache.profiles[0]?.displayName||'Мой профиль'},tracks:cache.tracks,history:cache.history};let blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='musync-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);toast('Резервная копия создана.')};
+$('clearBtn').onclick=async()=>{if(!confirm('Точно удалить профиль, треки и историю с этого устройства? Сначала сделай резервную копию.'))return;for(let n of ['profiles','tracks','artists','listening_history','statistics_cache','app_settings'])await clear(n);await refresh();toast('Локальные данные удалены.')};
+$('sampleBtn').onclick=async()=>{let ts=[{id:'demo_a',title:'Night Drive',artists:['Nova'],album:'After Hours',durationMs:212000,genre:'Electronic'},{id:'demo_b',title:'Golden Days',artists:['Mira'],album:'Summer',durationMs:188000,genre:'Pop'},{id:'demo_c',title:'Blue Echo',artists:['Nova','Kiro'],album:'Signals',durationMs:245000,genre:'Indie'}],hs=[];for(let i=0;i<24;i++){let t=ts[i%3];hs.push({id:'demo_event_'+i,trackId:t.id,playedAt:new Date(Date.now()-i*3600000*4).toISOString(),durationMs:t.durationMs,completed:true})}await putMany('tracks',ts);await putMany('listening_history',hs);await refresh();toast('Демоданные добавлены.')};
+(async()=>{try{db=await openDB();await refresh()}catch(e){toast('IndexedDB недоступна: '+e.message)}})();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
